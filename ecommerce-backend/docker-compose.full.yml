@@ -1,0 +1,190 @@
+services:
+
+  # === INFRASTRUCTURE ===
+  postgres:
+    image: postgres:16
+    container_name: bootcamp-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - bootcamp-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: bootcamp-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    networks:
+      - bootcamp-net
+
+  # === BACKEND SERVICES ===
+  discovery-server:
+    image: bootcamp/discovery-server:latest
+    container_name: bootcamp-discovery
+    ports:
+      - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bootcamp-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  config-server:
+    image: bootcamp/config-server:latest
+    container_name: bootcamp-config
+    ports:
+      - "8762:8762"
+    environment:
+      SPRING_PROFILES_ACTIVE: "native,docker"
+      EUREKA_URI: http://discovery-server:8761/eureka
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    networks:
+      - bootcamp-net
+
+  api-gateway:
+    image: bootcamp/api-gateway:latest
+    container_name: bootcamp-gateway
+    ports:
+      - "8763:8763"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+    depends_on:
+      - config-server
+    networks:
+      - bootcamp-net
+
+  user-service:
+    image: bootcamp/user-service:latest
+    container_name: bootcamp-user
+    ports:
+      - "8766:8766"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+    depends_on:
+      - config-server
+      - postgres
+    networks:
+      - bootcamp-net
+
+  product-service:
+    image: bootcamp/product-service:latest
+    container_name: bootcamp-product
+    ports:
+      - "8768:8768"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+    depends_on:
+      - config-server
+      - postgres
+    networks:
+      - bootcamp-net
+
+  stock-service:
+    image: bootcamp/stock-service:latest
+    container_name: bootcamp-stock
+    ports:
+      - "8769:8769"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+    depends_on:
+      - config-server
+      - postgres
+      - rabbitmq
+    networks:
+      - bootcamp-net
+
+  order-service:
+    image: bootcamp/order-service:latest
+    container_name: bootcamp-order
+    ports:
+      - "8767:8767"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+    depends_on:
+      - config-server
+      - postgres
+      - rabbitmq
+    networks:
+      - bootcamp-net
+
+  payment-service:
+    image: bootcamp/payment-service:latest
+    container_name: bootcamp-payment
+    ports:
+      - "8770:8770"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+      PAYMENT_PROVIDER: mock
+    depends_on:
+      - config-server
+      - postgres
+    networks:
+      - bootcamp-net
+
+  shopping-cart-service:
+    image: bootcamp/shopping-cart-service:latest
+    container_name: bootcamp-cart
+    ports:
+      - "8771:8771"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_URI: http://discovery-server:8761/eureka
+      CONFIG_URI: http://config-server:8762
+    depends_on:
+      - config-server
+      - postgres
+    networks:
+      - bootcamp-net
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+
+networks:
+  bootcamp-net:
+    driver: bridge

@@ -1,0 +1,11 @@
+target/
+*.class
+.idea/
+*.iml
+.vscode/
+.env
+*.log
+.DS_Store
+HELP.md
+!**/src/main/**/target/
+!**/src/test/**/target/

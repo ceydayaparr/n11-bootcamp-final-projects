@@ -1,0 +1,435 @@
+{
+  "info": {
+    "_postman_id": "ecommerce-backend-collection",
+    "name": "ecommerce-backend",
+    "description": "Bootcamp Bitirme Projesi - Microservice E-Commerce Backend\nSaga Pattern (Choreography) with RabbitMQ + Feign",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"jurytest\",\n  \"email\": \"jury@test.com\",\n  \"password\": \"123456\",\n  \"firstName\": \"Jury\",\n  \"lastName\": \"Test\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/signup", "host": ["{{baseUrl}}"], "path": ["api", "auth", "signup"] },
+            "description": "Yeni kullanıcı oluştur. Daha önce oluşturulduysa 409 döner (idempotent değil)."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "    pm.environment.set('authToken', json.token);",
+                  "    pm.environment.set('currentUsername', json.username);",
+                  "    console.log('Token set:', json.token.substring(0, 20) + '...');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"jurytest\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "description": "Login yap. Response'daki token otomatik olarak authToken environment variable'ına kaydedilir."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📦 Products",
+      "item": [
+        {
+          "name": "Get All Products",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          }
+        },
+        {
+          "name": "Get Product By ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/products/1", "host": ["{{baseUrl}}"], "path": ["api", "products", "1"] }
+          }
+        },
+        {
+          "name": "Filter by Category",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products?category=ELECTRONICS",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [{ "key": "category", "value": "ELECTRONICS" }]
+            }
+          }
+        },
+        {
+          "name": "Search Products",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=iphone",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [{ "key": "search", "value": "iphone" }]
+            }
+          }
+        },
+        {
+          "name": "Create Product",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AirPods Pro\",\n  \"description\": \"Wireless earbuds with noise cancellation\",\n  \"price\": 7999.00,\n  \"brand\": \"Apple\",\n  \"imageUrl\": \"https://example.com/airpods.jpg\",\n  \"category\": \"ELECTRONICS\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/products", "host": ["{{baseUrl}}"], "path": ["api", "products"] }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 52999.00\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/products/1", "host": ["{{baseUrl}}"], "path": ["api", "products", "1"] }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/products/1", "host": ["{{baseUrl}}"], "path": ["api", "products", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Stocks",
+      "item": [
+        {
+          "name": "Get All Stocks",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/stocks", "host": ["{{baseUrl}}"], "path": ["api", "stocks"] }
+          }
+        },
+        {
+          "name": "Get Stock By Product ID",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/stocks/1", "host": ["{{baseUrl}}"], "path": ["api", "stocks", "1"] },
+            "description": "productId değiştirerek herhangi bir ürünün stok durumuna bakılabilir."
+          }
+        },
+        {
+          "name": "Create / Update Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 6,\n  \"productName\": \"Test Product\",\n  \"availableQuantity\": 50\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/stocks", "host": ["{{baseUrl}}"], "path": ["api", "stocks"] }
+          }
+        },
+        {
+          "name": "Reserve Stock (manual)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 2 }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/stocks/reserve", "host": ["{{baseUrl}}"], "path": ["api", "stocks", "reserve"] },
+            "description": "Saga dışında manuel reserve. availableQuantity düşer, reservedQuantity artar."
+          }
+        },
+        {
+          "name": "Release Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 2 }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/stocks/release", "host": ["{{baseUrl}}"], "path": ["api", "stocks", "release"] },
+            "description": "Kompensasyon: reserve edilen stoğu geri bırakır."
+          }
+        },
+        {
+          "name": "Commit Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 2 }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/stocks/commit", "host": ["{{baseUrl}}"], "path": ["api", "stocks", "commit"] },
+            "description": "Ödeme başarılı: reserved -> satıldı. reservedQuantity düşer, available değişmez."
+          }
+        },
+        {
+          "name": "Increase Stock",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"productId\": 1, \"quantity\": 10 }\n  ]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/stocks/increase", "host": ["{{baseUrl}}"], "path": ["api", "stocks", "increase"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🛒 Orders",
+      "item": [
+        {
+          "name": "🟢 Create Order - HAPPY PATH (saga: COMPLETED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) {",
+                  "    pm.environment.set('lastOrderId', json.id);",
+                  "    console.log('Order ID saved:', json.id);",
+                  "}",
+                  "pm.test('Order created with CREATED status', () => {",
+                  "    pm.expect(json.status).to.equal('CREATED');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"items\": [\n    {\n      \"productId\": 2,\n      \"productName\": \"MacBook Air M3\",\n      \"quantity\": 1,\n      \"unitPrice\": 42999.00\n    }\n  ],\n  \"cardNumber\": \"5528790000000008\",\n  \"cardHolder\": \"Jury Test\",\n  \"expiryMonth\": \"12\",\n  \"expiryYear\": \"2030\",\n  \"cvc\": \"123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api", "orders"] },
+            "description": "Kart son hanesi 8 = mock SUCCESS.\nBeklenen akış: CREATED -> STOCK_RESERVED -> PAID -> COMPLETED\n\n5 saniye sonra 'Get Order By ID' ile durumu kontrol et."
+          }
+        },
+        {
+          "name": "🔴 Create Order - PAYMENT FAILS (saga: compensation)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) {",
+                  "    pm.environment.set('lastOrderId', json.id);",
+                  "    console.log('Order ID saved:', json.id);",
+                  "}",
+                  "pm.test('Order created with CREATED status', () => {",
+                  "    pm.expect(json.status).to.equal('CREATED');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"items\": [\n    {\n      \"productId\": 3,\n      \"productName\": \"Nike Air Force 1\",\n      \"quantity\": 2,\n      \"unitPrice\": 3299.00\n    }\n  ],\n  \"cardNumber\": \"4111111111111114\",\n  \"cardHolder\": \"Jury Test\",\n  \"expiryMonth\": \"12\",\n  \"expiryYear\": \"2030\",\n  \"cvc\": \"123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api", "orders"] },
+            "description": "Kart son hanesi 4 = mock FAIL.\nBeklenen akış: CREATED -> STOCK_RESERVED -> PAYMENT_FAILED\nCompensation: stock-service'e release isteği gönderilir, stok geri döner.\n\n5 saniye sonra 'Get Order By ID' ile PAYMENT_FAILED durumunu ve stok değişmediğini doğrula."
+          }
+        },
+        {
+          "name": "🟠 Create Order - STOCK INSUFFICIENT (saga: reject)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) {",
+                  "    pm.environment.set('lastOrderId', json.id);",
+                  "    console.log('Order ID saved:', json.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"productName\": \"iPhone 15 Pro\",\n      \"quantity\": 9999,\n      \"unitPrice\": 54999.00\n    }\n  ],\n  \"cardNumber\": \"5528790000000008\",\n  \"cardHolder\": \"Jury Test\",\n  \"expiryMonth\": \"12\",\n  \"expiryYear\": \"2030\",\n  \"cvc\": \"123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api", "orders"] },
+            "description": "Stok yetersiz (9999 adet istek).\nBeklenen akış: CREATED -> STOCK_REJECTED\nPayment hiç çağrılmaz — gereksiz işlem yok."
+          }
+        },
+        {
+          "name": "Get All Orders",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api", "orders"] }
+          }
+        },
+        {
+          "name": "Get Orders by Username",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?username=testuser",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders"],
+              "query": [{ "key": "username", "value": "testuser" }]
+            }
+          }
+        },
+        {
+          "name": "Get Order By ID (track saga)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{lastOrderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "orders", "{{lastOrderId}}"]
+            },
+            "description": "lastOrderId değişkeni, Create Order requestlerinin test script'i tarafından otomatik set edilir.\nSaga async çalıştığından sipariş oluşturduktan ~5 saniye sonra çalıştır."
+          }
+        }
+      ]
+    },
+    {
+      "name": "💳 Payments",
+      "item": [
+        {
+          "name": "Get Current Provider",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/payments/provider", "host": ["{{baseUrl}}"], "path": ["api", "payments", "provider"] },
+            "description": "Aktif payment provider'ı döner: {\"provider\":\"mock\"} veya {\"provider\":\"iyzico\"}"
+          }
+        },
+        {
+          "name": "Direct Charge - SUCCESS (mock)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 999,\n  \"username\": \"test\",\n  \"amount\": 100.00,\n  \"cardNumber\": \"5528790000000008\",\n  \"cardHolder\": \"Test User\",\n  \"expiryMonth\": \"12\",\n  \"expiryYear\": \"2030\",\n  \"cvc\": \"123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/payments/charge", "host": ["{{baseUrl}}"], "path": ["api", "payments", "charge"] },
+            "description": "Son hane 8 -> Mock provider SUCCESS döner. transactionId: MOCK-xxxxxxxx"
+          }
+        },
+        {
+          "name": "Direct Charge - FAIL (mock)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": 999,\n  \"username\": \"test\",\n  \"amount\": 100.00,\n  \"cardNumber\": \"4111111111111114\",\n  \"cardHolder\": \"Test User\",\n  \"expiryMonth\": \"12\",\n  \"expiryYear\": \"2030\",\n  \"cvc\": \"123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/payments/charge", "host": ["{{baseUrl}}"], "path": ["api", "payments", "charge"] },
+            "description": "Son hane 4 -> Mock provider FAILED döner."
+          }
+        },
+        {
+          "name": "Get All Payments",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/payments", "host": ["{{baseUrl}}"], "path": ["api", "payments"] }
+          }
+        },
+        {
+          "name": "Get Payments by Order",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/payments?orderId={{lastOrderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "payments"],
+              "query": [{ "key": "orderId", "value": "{{lastOrderId}}" }]
+            },
+            "description": "lastOrderId environment variable'ını kullanır. Saga sonrası payment kaydını doğrulamak için."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔍 Health & Discovery",
+      "item": [
+        {
+          "name": "Eureka Apps",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "http://localhost:8761/eureka/apps", "host": ["localhost"], "port": "8761", "path": ["eureka", "apps"] },
+            "description": "Eureka'ya kayıtlı tüm servisleri JSON olarak döner. 8 servis UP olmalı."
+          }
+        },
+        {
+          "name": "Config Server - Order Config",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8762/order-service/default", "host": ["localhost"], "port": "8762", "path": ["order-service", "default"] },
+            "description": "order-service için config-server'dan alınan konfigürasyonu gösterir."
+          }
+        },
+        {
+          "name": "Config Server - Stock Config",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8762/stock-service/default", "host": ["localhost"], "port": "8762", "path": ["stock-service", "default"] }
+          }
+        },
+        {
+          "name": "Config Server - Payment Config",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "http://localhost:8762/payment-service/default", "host": ["localhost"], "port": "8762", "path": ["payment-service", "default"] }
+          }
+        }
+      ]
+    }
+  ]
+}

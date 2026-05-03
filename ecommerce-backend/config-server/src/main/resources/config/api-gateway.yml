@@ -1,0 +1,132 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "*"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - DELETE
+                  - OPTIONS
+                  - PATCH
+                allowedHeaders: "*"
+          routes:
+            # OpenAPI aggregator routes (önce gelmeli)
+            - id: user-service-openapi
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/v3/api-docs/user-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: product-service-openapi
+              uri: lb://PRODUCT-SERVICE
+              predicates:
+                - Path=/v3/api-docs/product-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: stock-service-openapi
+              uri: lb://STOCK-SERVICE
+              predicates:
+                - Path=/v3/api-docs/stock-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: order-service-openapi
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/v3/api-docs/order-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: payment-service-openapi
+              uri: lb://PAYMENT-SERVICE
+              predicates:
+                - Path=/v3/api-docs/payment-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: shopping-cart-service-openapi
+              uri: lb://SHOPPING-CART-SERVICE
+              predicates:
+                - Path=/v3/api-docs/shopping-cart-service
+              filters:
+                - SetPath=/v3/api-docs
+
+            # Domain service routes
+            - id: user-service
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/api/users/**, /api/auth/**
+
+            - id: product-service
+              uri: lb://PRODUCT-SERVICE
+              predicates:
+                - Path=/api/products/**
+
+            - id: stock-service
+              uri: lb://STOCK-SERVICE
+              predicates:
+                - Path=/api/stocks/**
+
+            - id: order-service
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/api/orders/**
+
+            - id: payment-service
+              uri: lb://PAYMENT-SERVICE
+              predicates:
+                - Path=/api/payments/**
+
+            - id: shopping-cart-service
+              uri: lb://SHOPPING-CART-SERVICE
+              predicates:
+                - Path=/api/carts/**
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    config-url: /v3/api-docs/swagger-config
+    urls:
+      - name: User Service
+        url: /v3/api-docs/user-service
+      - name: Product Service
+        url: /v3/api-docs/product-service
+      - name: Stock Service
+        url: /v3/api-docs/stock-service
+      - name: Order Service
+        url: /v3/api-docs/order-service
+      - name: Payment Service
+        url: /v3/api-docs/payment-service
+      - name: Shopping Cart Service
+        url: /v3/api-docs/shopping-cart-service
+  api-docs:
+    enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    reactor.netty: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-server:8761/eureka/
